@@ -71,3 +71,30 @@ func TestLookupMACHW(t *testing.T) {
 		t.Errorf("LookupMACHW = %q, want Xerox", v)
 	}
 }
+
+func TestMACPrefixesIsolation(t *testing.T) {
+	first := MACPrefixes()
+	second := MACPrefixes()
+	original := first["000000"]
+	if original == "" {
+		t.Fatal("expected Xerox prefix in database")
+	}
+	first["000000"] = "modified vendor"
+	delete(first, "000001")
+	first["not-an-oui"] = "caller entry"
+	if second["000000"] != original || MACPrefixes()["000000"] != original {
+		t.Error("modifying a returned map changed another snapshot")
+	}
+	if _, ok := MACPrefixes()["000001"]; !ok {
+		t.Error("deleting from a returned map changed the database")
+	}
+	if _, ok := MACPrefixes()["not-an-oui"]; ok {
+		t.Error("inserting into a returned map changed the database")
+	}
+	if got := LookupMAC("00:00:00:12:34:56"); got != original {
+		t.Errorf("LookupMAC after snapshot mutation = %q, want %q", got, original)
+	}
+	if got := LookupMACHW([]byte{0, 0, 0, 0x12, 0x34, 0x56}); got != original {
+		t.Errorf("LookupMACHW after snapshot mutation = %q, want %q", got, original)
+	}
+}
