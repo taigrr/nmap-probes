@@ -8,7 +8,10 @@
 // This avoids circular dependencies and keeps the interface minimal.
 package nmapprobes
 
-import "net"
+import (
+	"maps"
+	"net"
+)
 
 // ServiceProbes returns the embedded nmap-service-probes data.
 // The returned bytes are in nmap-service-probes format and can be parsed
@@ -17,9 +20,11 @@ func ServiceProbes() []byte {
 	return []byte(embeddedServiceProbes)
 }
 
-// MACPrefixes returns the full OUI-to-vendor map.
+// MACPrefixes returns a copy of the full OUI-to-vendor map.
+// Callers may modify the returned map without affecting subsequent lookups
+// or maps returned by other calls.
 func MACPrefixes() map[string]string {
-	return macPrefixes
+	return maps.Clone(macPrefixes)
 }
 
 // LookupMAC returns the vendor name for a MAC address.
